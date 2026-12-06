@@ -9,9 +9,23 @@ Panduan ini untuk **admin/EDP** yang mengupdate dashboard. Tim lain cukup login 
 | 1 | **Master brand** | Sekali di awal. Ulangi kalau ada brand baru, brand pindah world/lantai, atau ganti SPV | `template_1_master_brand.xlsx` |
 | 2 | **Target bulanan** | Awal setiap bulan (dari sheet **BY DIV**) | `template_2_target_bulanan.xlsx` |
 | 3 | **% plan harian** | Awal setiap bulan (dari sheet **Budget**) | `template_3_plan_harian.xlsx` |
-| 4 | **Sales harian** | **SETIAP HARI** (dari sheet **Summary Daily** / laporan sales) | `template_4_sales_harian.xlsx` |
+| 4 | **Sales LY sebulan** | Awal setiap bulan: sales tahun lalu per brand untuk **semua tanggal** bulan itu | `template_5_sales_ly_sebulan.xlsx` |
+| 5 | **Sales harian** | **SETIAP HARI**: hanya sales & qty **tahun ini** | `template_4_sales_harian.xlsx` |
 
-Urutan pertama kali **harus** 1 → 2 → 3 → 4, karena sales hanya diterima untuk brand yang sudah ada di master brand.
+Urutan pertama kali **harus** master brand dulu, karena sales hanya diterima untuk brand yang sudah ada di master brand.
+
+**Data bulan lalu tidak pernah terhapus.** Setiap upload hanya mengganti data pada tanggal/bulan yang ada di file itu. Upload Desember tidak menyentuh November.
+
+### Rutinitas bulan baru (contoh Desember 2026)
+
+| Kapan | Jenis data | Bulan data | Isi file |
+| --- | --- | --- | --- |
+| 1 Des (sekali) | Target bulanan | Desember 2026 | target per Divisi/DP-CV/World |
+| 1 Des (sekali) | % plan harian | Desember 2026 | % plan tanggal 1–31 |
+| 1 Des (sekali) | Sales LY sebulan | Desember 2026 | sales LY tanggal 1–31 per brand |
+| Setiap hari | Sales harian | Desember 2026 | sales & qty tahun ini, tanggal kemarin |
+
+Sales harian hanya mengubah kolom `sales_ty` dan `qty_ty`. Angka LY yang sudah diupload di awal bulan tetap aman.
 
 ---
 
@@ -76,9 +90,24 @@ Total satu bulan seharusnya **100%** — kalau tidak, layar periksa memberi peri
 
 > Target harian di dashboard = target bulanan × % plan tanggal itu.
 
-## 4. Sales harian (SETIAP HARI)
+## 4. Sales LY sebulan (AWAL BULAN, sekali)
 
-Satu baris per **brand per tanggal**.
+Satu baris per **brand per tanggal**, untuk semua tanggal bulan itu. Jenis data: **Sales LY sebulan**.
+
+| Kolom | Wajib | Contoh | Keterangan |
+|---|---|---|---|
+| `tanggal` | ✅ | `2026-12-01` atau `1` | Tanggal di bulan INI (bukan tanggal tahun lalu) |
+| `brand` | ✅ | `6255 SORELLA` | Sama persis dengan master brand |
+| `sales_ly_fiscal` | minimal 1 kolom LY | `9716216` | Sales tahun lalu, **hari yang sama** (Minggu vs Minggu) |
+| `qty_ly_fiscal` | | `52` | |
+| `sales_ly_greg` | | `6924775` | Sales tahun lalu, **tanggal yang sama** |
+| `qty_ly_greg` | | `51` | |
+
+Hanya kolom LY yang diubah; sales tahun ini tidak tersentuh. Boleh diupload ulang kapan saja kalau ada koreksi.
+
+## 5. Sales harian (SETIAP HARI)
+
+Satu baris per **brand per tanggal**. Jenis data: **Sales harian**.
 
 | Kolom | Wajib | Contoh | Keterangan |
 |---|---|---|---|
@@ -86,10 +115,8 @@ Satu baris per **brand per tanggal**.
 | `brand` | ✅ | `6255 SORELLA` | Sama persis dengan master brand |
 | `sales_ty` | ✅ | `7652252` | Sales netto tahun ini |
 | `qty_ty` | disarankan | `48` | Qty tahun ini |
-| `sales_ly_fiscal` | disarankan | `9716216` | Sales tahun lalu, **hari yang sama** (Minggu vs Minggu) |
-| `qty_ly_fiscal` | disarankan | `52` | |
-| `sales_ly_greg` | disarankan | `6924775` | Sales tahun lalu, **tanggal yang sama** |
-| `qty_ly_greg` | disarankan | `51` | |
+
+Kolom LY boleh ikut ditulis di file harian (akan ikut diperbarui), tapi tidak perlu kalau sudah diupload lewat Sales LY sebulan.
 
 Kolom tambahan opsional: `kategori`, `world`, `divisi`, `lantai`, `spv` → kalau ada, master brand ikut diperbarui otomatis (praktis untuk brand baru).
 
@@ -97,7 +124,7 @@ Kolom tambahan opsional: `kategori`, `world`, `divisi`, `lantai`, `spv` → kala
 
 1. Tarik laporan sales kemarin dari sistem (sheet **Summary Daily** / laporan per brand).
 2. Buka `template_4_sales_harian.xlsx` → sheet **DATA** → hapus baris contoh.
-3. Salin (paste values) kolom dari laporan ke kolom template: tanggal, brand, sales, qty, sales LY fiscal, qty LY fiscal, sales LY gregorian, qty LY gregorian.
+3. Salin (paste values) kolom dari laporan ke kolom template: tanggal, brand, sales, qty.
 4. Simpan dengan nama mis. `sales_2026-12-01.xlsx`.
 5. Upload (lihat *Langkah upload* di atas) → jenis **Sales harian**.
 6. Cocokkan **Total sales** di layar periksa dengan total di laporan → **Simpan**.

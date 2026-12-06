@@ -82,7 +82,8 @@ async function muatBulan() {
   } catch (e) { status('Gagal memuat data: ' + e.message, 'err'); return; }
   D = cache.get(p.bulan);
   D.minggu = H.daftarMinggu(th, bl);
-  D.terakhir = D.sales.reduce((m, r) => Math.max(m, r.hari), 0) || 1;
+  // tanggal terakhir yang sudah ada sales TAHUN INI (LY sebulan penuh tidak dihitung)
+  D.terakhir = D.sales.reduce((m, r) => (r.sales_ty || r.qty_ty ? Math.max(m, r.hari) : m), 0) || 1;
 
   // isi pilihan tanggal & minggu
   const sd = $('pilih-day'); sd.replaceChildren();

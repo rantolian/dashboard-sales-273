@@ -29,6 +29,11 @@ export const JENIS = {
     wajib: ['tanggal', 'brand', 'sales_ty'],
     opsional: ['qty_ty', 'sales_ly_fiscal', 'qty_ly_fiscal', 'sales_ly_greg', 'qty_ly_greg', 'kategori', 'world', 'divisi', 'lantai', 'spv']
   },
+  ly: {
+    judul: 'Sales LY sebulan',
+    wajib: ['tanggal', 'brand'],
+    opsional: ['sales_ly_fiscal', 'qty_ly_fiscal', 'sales_ly_greg', 'qty_ly_greg', 'kategori', 'world', 'divisi', 'lantai', 'spv']
+  },
   brand: { judul: 'Master brand', wajib: ['brand', 'kategori', 'world', 'divisi'], opsional: ['lantai', 'spv'] },
   target: { judul: 'Target bulanan', wajib: ['divisi', 'kategori', 'world', 'target'], opsional: ['bulan'] },
   plan: { judul: '% plan harian', wajib: ['tanggal', 'persen_plan'], opsional: [] }
@@ -108,6 +113,9 @@ export function parseBulan(v, konteks) {
   return t ? t.slice(0, 8) + '01' : null;
 }
 
+const ANGKA_TY = ['sales_ty', 'qty_ty'];
+const ANGKA_LY = ['sales_ly_fiscal', 'qty_ly_fiscal', 'sales_ly_greg', 'qty_ly_greg'];
+
 const teks = (v) => (v === null || v === undefined ? '' : String(v).trim().replace(/\s+/g, ' '));
 
 // =====================================================================
@@ -120,7 +128,13 @@ export function proses(aoa, jenis, konteks) {
   const kurang = def.wajib.filter((k) => h.peta[k] === undefined);
   if (h.idx < 0 || kurang.length) {
     error.push(`Kolom wajib tidak ditemukan: ${kurang.join(', ')}. Pastikan baris judul kolom memakai nama seperti di template.`);
-    return { rows: [], brandBaru: [], error, peringatan, ringkas: {} };
+    return { rows: [], brandBaru: [], error, peringatan, ringkas: {}, kolom: [] };
+  }
+  // kolom angka yang benar-benar ada di file: hanya kolom ini yang diubah di database
+  const angka = (jenis === 'sales' ? [...ANGKA_TY, ...ANGKA_LY] : jenis === 'ly' ? ANGKA_LY : []).filter((k) => h.peta[k] !== undefined);
+  if (jenis === 'ly' && !angka.length) {
+    error.push('Tidak ada kolom LY. Minimal salah satu: sales_ly_fiscal, qty_ly_fiscal, sales_ly_greg, qty_ly_greg.');
+    return { rows: [], brandBaru: [], error, peringatan, ringkas: {}, kolom: [] };
   }
   const ambil = (baris, k) => (h.peta[k] === undefined ? undefined : baris[h.peta[k]]);
   const rows = [];
@@ -134,13 +148,13 @@ export function proses(aoa, jenis, konteks) {
     const pertama = teks(ambil(b, def.wajib[0])).toLowerCase();
     if (/^(grand\s*)?total/.test(pertama) || /^(grand\s*)?total/.test(teks(ambil(b, 'brand')).toLowerCase())) continue;
 
-    if (jenis === 'sales') {
+    if (jenis === 'sales' || jenis === 'ly') {
       const tanggal = parseTanggal(ambil(b, 'tanggal'), konteks);
       const brand = teks(ambil(b, 'brand'));
       if (!tanggal) { salah(i, `tanggal "${teks(ambil(b, 'tanggal'))}" tidak dikenali`); continue; }
       if (!brand) { salah(i, 'brand kosong'); continue; }
       const r = { tanggal, brand };
-      for (const k of ['sales_ty', 'qty_ty', 'sales_ly_fiscal', 'qty_ly_fiscal', 'sales_ly_greg', 'qty_ly_greg']) {
+      for (const k of angka) {
         const n = parseAngka(ambil(b, k));
         if (Number.isNaN(n)) { salah(i, `${k} "${teks(ambil(b, k))}" bukan angka`); r._x = true; }
         r[k] = n;
@@ -172,23 +186,23 @@ export function proses(aoa, jenis, konteks) {
   }
 
   // gabungkan baris kembar (kunci sama) agar database tidak menolak
-  const kunci = { sales: (r) => r.tanggal + '|' + r.brand, brand: (r) => r.brand, target: (r) => [r.bulan, r.divisi, r.kategori, r.world].join('|'), plan: (r) => r.tanggal }[jenis];
+  const kunci = { sales: (r) => r.tanggal + '|' + r.brand, ly: (r) => r.tanggal + '|' + r.brand, brand: (r) => r.brand, target: (r) => [r.bulan, r.divisi, r.kategori, r.world].join('|'), plan: (r) => r.tanggal }[jenis];
   const peta = new Map(); let kembar = 0;
   for (const r of rows) {
     const k = kunci(r);
     if (!peta.has(k)) { peta.set(k, r); continue; }
     kembar++;
     const a = peta.get(k);
-    if (jenis === 'sales') for (const f of ['sales_ty', 'qty_ty', 'sales_ly_fiscal', 'qty_ly_fiscal', 'sales_ly_greg', 'qty_ly_greg']) a[f] += r[f];
+    if (jenis === 'sales' || jenis === 'ly') for (const f of angka) a[f] += r[f];
     else if (jenis === 'target') a.target += r.target;
     else peta.set(k, r);
   }
-  if (kembar) peringatan.push(`${kembar} baris punya kunci yang sama (${jenis === 'sales' ? 'tanggal + brand' : 'kunci'} kembar) dan sudah ${jenis === 'sales' || jenis === 'target' ? 'dijumlahkan' : 'diambil yang terakhir'}.`);
+  if (kembar) peringatan.push(`${kembar} baris punya kunci yang sama (${jenis === 'sales' || jenis === 'ly' ? 'tanggal + brand' : 'kunci'} kembar) dan sudah ${jenis === 'sales' || jenis === 'ly' || jenis === 'target' ? 'dijumlahkan' : 'diambil yang terakhir'}.`);
   const akhir = [...peta.values()];
 
   // master brand ikut di file sales?
   let brandBaru = [];
-  if (jenis === 'sales' && akhir.some((r) => r._kategori && r._world && r._divisi)) {
+  if ((jenis === 'sales' || jenis === 'ly') && akhir.some((r) => r._kategori && r._world && r._divisi)) {
     const bm = new Map();
     for (const r of akhir) if (r._kategori && r._world && r._divisi) {
       bm.set(r.brand, { brand: r.brand, kategori: r._kategori.toUpperCase(), world: r._world, divisi: r._divisi, lantai: r._lantai || null, spv: r._spv || null });
@@ -199,17 +213,19 @@ export function proses(aoa, jenis, konteks) {
 
   // ringkasan
   const ringkas = { baris: akhir.length };
-  if (jenis === 'sales' || jenis === 'plan') {
+  if (jenis === 'sales' || jenis === 'ly' || jenis === 'plan') {
     const tgl = [...new Set(akhir.map((r) => r.tanggal))].sort();
     ringkas.tanggal = tgl;
     ringkas.dari = tgl[0]; ringkas.sampai = tgl[tgl.length - 1];
   }
-  if (jenis === 'sales') {
+  if (jenis === 'sales' || jenis === 'ly') {
     ringkas.brand = new Set(akhir.map((r) => r.brand)).size;
-    ringkas.sales = akhir.reduce((a, r) => a + r.sales_ty, 0);
-    ringkas.qty = akhir.reduce((a, r) => a + r.qty_ty, 0);
-    if (h.peta.sales_ly_fiscal === undefined) peringatan.push('Kolom sales_ly_fiscal tidak ada: pembanding LY Fiscal akan 0.');
-    if (h.peta.sales_ly_greg === undefined) peringatan.push('Kolom sales_ly_greg tidak ada: pembanding LY Gregorian akan 0.');
+    const jumlah = (k) => (angka.includes(k) ? akhir.reduce((a, r) => a + r[k], 0) : undefined);
+    ringkas.sales = jumlah('sales_ty'); ringkas.qty = jumlah('qty_ty');
+    ringkas.sales_ly_fiscal = jumlah('sales_ly_fiscal'); ringkas.sales_ly_greg = jumlah('sales_ly_greg');
+    const tidakAda = ANGKA_LY.filter((k) => !angka.includes(k));
+    if (jenis === 'sales' && tidakAda.length === ANGKA_LY.length) peringatan.push('File ini hanya berisi sales tahun ini. Data LY yang sudah diupload (Sales LY sebulan) tidak diubah.');
+    else if (tidakAda.length) peringatan.push(`Kolom ${tidakAda.join(', ')} tidak ada di file: data kolom itu di database tidak diubah.`);
   }
   if (jenis === 'plan') {
     const tot = akhir.reduce((a, r) => a + r.persen_plan, 0);
@@ -220,5 +236,5 @@ export function proses(aoa, jenis, konteks) {
     ringkas.bulan = [...new Set(akhir.map((r) => r.bulan))];
     ringkas.total = akhir.reduce((a, r) => a + r.target, 0);
   }
-  return { rows: akhir, brandBaru, error, peringatan, ringkas };
+  return { rows: akhir, brandBaru, error, peringatan, ringkas, kolom: angka };
 }

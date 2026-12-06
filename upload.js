@@ -8,8 +8,11 @@ const sesi = await wajibLogin({ adminSaja: true });
 pasangHeader(sesi);
 
 const INFO = {
-  sales: 'Kolom wajib: tanggal, brand, sales_ty. Disarankan juga: qty_ty, sales_ly_fiscal, qty_ly_fiscal, sales_ly_greg, qty_ly_greg. ' +
-    'Boleh 1 hari atau beberapa hari sekaligus. Kalau file juga berisi kategori, world, divisi, lantai, spv, master brand ikut diperbarui otomatis.',
+  sales: 'SETIAP HARI. Kolom wajib: tanggal, brand, sales_ty. Disarankan: qty_ty. Boleh 1 hari atau beberapa hari sekaligus. ' +
+    'Hanya kolom yang ada di file yang diubah, jadi data LY yang sudah diupload tetap aman. ' +
+    'Kalau file juga berisi kategori, world, divisi, lantai, spv, master brand ikut diperbarui otomatis.',
+  ly: 'SEKALI DI AWAL BULAN. Sales tahun lalu untuk seluruh tanggal bulan ini, per brand. Kolom wajib: tanggal, brand, dan minimal satu dari ' +
+    'sales_ly_fiscal, qty_ly_fiscal, sales_ly_greg, qty_ly_greg. Sales tahun ini tidak diubah.',
   brand: 'Kolom wajib: brand, kategori (DP/CV), world, divisi. Opsional: lantai, spv. Nama brand harus PERSIS sama dengan di file sales harian.',
   target: 'Kolom wajib: divisi, kategori, world, target. Kolom bulan opsional — kalau tidak ada, dipakai "Bulan data" di atas.',
   plan: 'Kolom wajib: tanggal, persen_plan. Tanggal boleh angka 1–31 (dipakai "Bulan data" di atas). Persen boleh 0,0532 atau 5,32 atau 5,32%.'
@@ -71,7 +74,7 @@ async function baca() {
   hasil.peringatan.forEach((t) => pesan.push(['warnn', t]));
 
   // sales: cek brand yang belum ada di master
-  if (jenis === 'sales' && hasil.rows.length && !hasil.error.length) {
+  if ((jenis === 'sales' || jenis === 'ly') && hasil.rows.length && !hasil.error.length) {
     try {
       const ada = new Set((await ambilSemua(() => sb.from('brand_master').select('brand'))).map((r) => r.brand));
       hasil.brandBaru.forEach((b) => ada.add(b.brand));
@@ -99,7 +102,11 @@ function tampilPesan(list) {
 function tampilRingkas() {
   const r = hasil.ringkas, items = [['Jumlah baris', fmt.n(r.baris)]];
   if (r.dari) items.push(['Tanggal', r.dari === r.sampai ? r.dari : `${r.dari} s/d ${r.sampai}`], ['Jumlah hari', fmt.n(r.tanggal.length)]);
-  if (r.brand !== undefined) items.push(['Jumlah brand', fmt.n(r.brand)], ['Total sales', fmt.rpPenuh(r.sales)], ['Total qty', fmt.n(r.qty)]);
+  if (r.brand !== undefined) items.push(['Jumlah brand', fmt.n(r.brand)]);
+  if (r.sales !== undefined) items.push(['Total sales', fmt.rpPenuh(r.sales)]);
+  if (r.qty !== undefined) items.push(['Total qty', fmt.n(r.qty)]);
+  if (r.sales_ly_fiscal !== undefined) items.push(['Total sales LY fiscal', fmt.rpPenuh(r.sales_ly_fiscal)]);
+  if (r.sales_ly_greg !== undefined) items.push(['Total sales LY gregorian', fmt.rpPenuh(r.sales_ly_greg)]);
   if (r.total_persen !== undefined) items.push(['Total % plan', (r.total_persen * 100).toFixed(2).replace('.', ',') + '%']);
   if (r.bulan) items.push(['Bulan', r.bulan.join(', ')], ['Total target', fmt.rpPenuh(r.total)]);
   $('ringkas').replaceChildren(...items.map(([k, v]) => { const d = document.createElement('div'); const b = document.createElement('b'); d.textContent = k; b.textContent = v; d.append(b); return d; }));
@@ -122,7 +129,7 @@ function tampilPreview() {
 async function kirimBertahap(tabel, rows, onConflict) {
   const UK = 500;
   for (let i = 0; i < rows.length; i += UK) {
-    const { error } = await sb.from(tabel).upsert(rows.slice(i, i + UK), { onConflict });
+    const { error } = await sb.from(tabel).upsert(rows.slice(i, i + UK), { onConflict, defaultToNull: false });
     if (error) throw new Error(`${tabel}: ${error.message}`);
     $('progres').textContent = `Menyimpan ${tabel}… ${Math.min(i + UK, rows.length)}/${rows.length}`;
   }
@@ -137,12 +144,14 @@ $('btn-simpan').addEventListener('click', async () => {
   try {
     if (jenis === 'brand') {
       await kirimBertahap('brand_master', hasil.rows.map((r) => ({ ...r, updated_at: stempel })), 'brand');
-    } else if (jenis === 'sales') {
+    } else if (jenis === 'sales' || jenis === 'ly') {
       if (hasil.brandBaru.length) await kirimBertahap('brand_master', hasil.brandBaru.map((r) => ({ ...r, updated_at: stempel })), 'brand');
       const tgl = hasil.ringkas.tanggal;
       if (ganti) {
-        $('progres').textContent = 'Menghapus data lama di tanggal yang sama…';
-        const { error } = await sb.from('sales_harian').delete().in('tanggal', tgl);
+        // nolkan hanya kolom yang ada di file (mis. sales_ty, qty_ty), kolom lain (mis. LY) tetap
+        $('progres').textContent = 'Mengosongkan angka lama di tanggal yang sama…';
+        const nol = Object.fromEntries(hasil.kolom.map((k) => [k, 0]));
+        const { error } = await sb.from('sales_harian').update({ ...nol, updated_at: stempel }).in('tanggal', tgl);
         if (error) throw error;
       }
       await kirimBertahap('sales_harian', hasil.rows.map((r) => ({ ...r, updated_at: stempel })), 'tanggal,brand');

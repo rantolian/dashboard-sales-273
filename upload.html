@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Upload Data · Dashboard Sales Toko 273</title>
-  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="style.css">
 </head>
 <body>
   <header class="topbar">
@@ -17,14 +17,14 @@
   <main class="wrap">
     <header>
       <h1>Upload data</h1>
-      <p class="sub">Khusus admin. File Excel (.xlsx/.xls) atau CSV. Template ada di folder <code>template/</code>.</p>
+      <p class="sub">Khusus admin. File Excel (.xlsx/.xls) atau CSV. Template: file <code>template_...</code> di repository GitHub.</p>
     </header>
 
     <section class="sec">
       <h2>Urutan pengisian</h2>
       <ol class="steps">
         <li><b>Master brand</b> — sekali di awal, ulangi hanya kalau ada brand baru / pindah world / ganti SPV.</li>
-        <li><b>Target bulanan</b> dan <b>% plan harian</b> — sekali di awal setiap bulan.</li>
+        <li><b>Target bulanan</b>, <b>% plan harian</b> dan <b>Sales LY sebulan</b> — sekali di awal setiap bulan.</li>
         <li><b>Sales harian</b> — <b>setiap hari</b> (boleh 1 hari saja, atau MTD sekaligus).</li>
       </ol>
     </section>
@@ -34,6 +34,7 @@
         <label class="ctl"><span>1. Jenis data</span>
           <select id="jenis">
             <option value="sales">Sales harian (setiap hari)</option>
+            <option value="ly">Sales LY sebulan (awal bulan)</option>
             <option value="brand">Master brand</option>
             <option value="target">Target bulanan</option>
             <option value="plan">% plan harian</option>
@@ -57,7 +58,7 @@
       <div class="tw"><table class="t"><thead id="pv-head"></thead><tbody id="pv-body"></tbody></table></div>
       <label class="ctl" id="ctl-ganti" style="flex-direction:row;align-items:center;gap:8px;margin-top:12px">
         <input type="checkbox" id="ganti" checked>
-        <span style="font-size:14px;color:var(--fg)">Hapus dulu data lama pada tanggal/bulan yang sama di file ini (disarankan)</span>
+        <span style="font-size:14px;color:var(--fg)">Ganti data lama pada tanggal/bulan yang sama di file ini (disarankan)</span>
       </label>
       <div class="row" style="margin-top:12px">
         <button class="btn primary" id="btn-simpan" type="button">5. Simpan ke database</button>
@@ -74,6 +75,6 @@
     </section>
   </main>
 
-  <script type="module" src="js/upload.js"></script>
+  <script type="module" src="upload.js"></script>
 </body>
 </html>
