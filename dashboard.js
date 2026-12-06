@@ -108,31 +108,40 @@ async function muatBulan() {
   status('Memuat data…');
   const [th, bl] = p.bulan.split('-').map(Number);
   const n = H.jumlahHari(th, bl);
-  const akhir = `${th}-${String(bl).padStart(2, '0')}-${String(n).padStart(2, '0')}`;
+  // Ambil juga hari-hari bulan sebelah yang masih satu minggu (Senin–Minggu) dengan bulan ini,
+  // mis. Desember: 30 Nov s/d 3 Jan.
+  const minggu = H.daftarMinggu(th, bl);
+  const pad = (x) => String(x).padStart(2, '0');
+  const tglKe = (h) => { const d = new Date(th, bl - 1, h); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; };
+  const dari = tglKe(Math.min(1, minggu[0].a)), sampai = tglKe(Math.max(n, minggu[minggu.length - 1].b));
+  const bulanTarget = [...new Set([dari, p.bulan, sampai].map((x) => x.slice(0, 8) + '01'))];
+  const awal = Date.UTC(th, bl - 1, 1);
+  const hariKe = (x) => Math.round((Date.UTC(+x.slice(0, 4), +x.slice(5, 7) - 1, +x.slice(8, 10)) - awal) / 864e5) + 1;
+  const bulanKe = (x) => (+x.slice(0, 4) - th) * 12 + (+x.slice(5, 7) - bl);
   try {
     if (!cache.has(p.bulan)) {
       const [sales, target, plan, log] = await Promise.all([
-        ambilSemua(() => sb.from('v_sales').select('*').gte('tanggal', p.bulan).lte('tanggal', akhir).order('tanggal').order('brand')),
-        ambilSemua(() => sb.from('target_bulanan').select('divisi,kategori,world,target').eq('bulan', p.bulan)),
-        ambilSemua(() => sb.from('plan_harian').select('tanggal,persen_plan').gte('tanggal', p.bulan).lte('tanggal', akhir)),
+        ambilSemua(() => sb.from('v_sales').select('*').gte('tanggal', dari).lte('tanggal', sampai).order('tanggal').order('brand')),
+        ambilSemua(() => sb.from('target_bulanan').select('bulan,divisi,kategori,world,target').in('bulan', bulanTarget)),
+        ambilSemua(() => sb.from('plan_harian').select('tanggal,persen_plan').gte('tanggal', dari).lte('tanggal', sampai)),
         sb.from('upload_log').select('jenis,periode,oleh_nama,created_at').order('created_at', { ascending: false }).limit(1)
       ]);
       const num = (v) => Number(v) || 0;
       cache.set(p.bulan, {
         th, bl, n,
-        sales: sales.map((r) => ({ ...r, hari: Number(r.tanggal.slice(8, 10)), sales_ty: num(r.sales_ty), qty_ty: num(r.qty_ty),
+        sales: sales.map((r) => ({ ...r, hari: hariKe(r.tanggal), sales_ty: num(r.sales_ty), qty_ty: num(r.qty_ty),
           sales_ly_fiscal: num(r.sales_ly_fiscal), qty_ly_fiscal: num(r.qty_ly_fiscal), sales_ly_greg: num(r.sales_ly_greg), qty_ly_greg: num(r.qty_ly_greg) })),
-        target: target.map((r) => ({ ...r, target: num(r.target) })),
-        plan: plan.map((r) => ({ hari: Number(r.tanggal.slice(8, 10)), persen_plan: num(r.persen_plan) })),
+        target: target.map((r) => ({ ...r, bk: bulanKe(r.bulan), target: num(r.target) })),
+        plan: plan.map((r) => ({ hari: hariKe(r.tanggal), bk: bulanKe(r.tanggal), persen_plan: num(r.persen_plan) })),
         log: log.data && log.data[0],
         catatan: await muatCatatan(p.bulan)
       });
     }
   } catch (e) { status('Gagal memuat data: ' + e.message, 'err'); return; }
   D = cache.get(p.bulan);
-  D.minggu = H.daftarMinggu(th, bl);
-  // tanggal terakhir yang sudah ada sales TAHUN INI (LY sebulan penuh tidak dihitung)
-  D.terakhir = D.sales.reduce((m, r) => (r.sales_ty || r.qty_ty ? Math.max(m, r.hari) : m), 0) || 1;
+  D.minggu = minggu;
+  // tanggal terakhir BULAN INI yang sudah ada sales tahun ini (baris LY saja dan bulan sebelah tidak dihitung)
+  D.terakhir = D.sales.reduce((m, r) => (r.hari >= 1 && r.hari <= n && (r.sales_ty || r.qty_ty) ? Math.max(m, r.hari) : m), 0) || 1;
 
   // isi pilihan tanggal & minggu
   const sd = $('pilih-day'); sd.replaceChildren();
@@ -150,8 +159,8 @@ async function muatBulan() {
   if (!divs.includes(p.bdiv)) p.bdiv = '';
 
   const peringatan = [];
-  if (!D.target.length) peringatan.push('target bulan ini belum diupload');
-  if (!D.plan.length) peringatan.push('% plan harian bulan ini belum diupload');
+  if (!D.target.some((r) => r.bk === 0)) peringatan.push('target bulan ini belum diupload');
+  if (!D.plan.some((r) => r.bk === 0)) peringatan.push('% plan harian bulan ini belum diupload');
   status(peringatan.length ? 'Catatan: ' + peringatan.join(' dan ') + ', jadi kolom target kosong.'
     : !catatanSiap && sesi.profil.role === 'admin' ? 'Kolom RCA & Action Plan belum aktif: jalankan supabase/tambahan-rca.sql di SQL Editor.' : '', 'warnn');
 

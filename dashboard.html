@@ -63,7 +63,7 @@
 
     <section class="sec" id="per-minggu">
       <h2>Per minggu</h2>
-      <p class="note">Minggu dihitung Senin–Minggu. LY mengikuti kalender yang dipilih.</p>
+      <p class="note">Minggu kalender Senin–Minggu, boleh melewati batas bulan (mis. 30 Nov–6 Des); target tiap hari mengikuti target bulannya. LY mengikuti kalender yang dipilih.</p>
       <div class="tw"><table class="t">
         <thead><tr><th>Minggu</th><th>Sales</th><th>Sales LY</th><th>Gr%</th><th>Target</th><th>Ach%</th><th>Qty</th></tr></thead>
         <tbody id="tb-minggu"></tbody>
@@ -117,7 +117,7 @@
     <details id="catatan">
       <summary>Cara membaca angka</summary>
       <p><b>Fiscal</b> membandingkan hari yang sama (Minggu dengan Minggu) tahun lalu. <b>Gregorian</b> membandingkan tanggal yang sama. Angka tahun ini sama di kedua kalender; yang berubah hanya pembanding LY.</p>
-      <p><b>MTD</b> = tanggal 1 sampai tanggal yang dipilih. <b>Mingguan</b> = Senin sampai Minggu (minggu pertama/terakhir bisa kurang dari 7 hari). <b>Target</b> = target bulanan per World dibagi per hari memakai % plan harian. <b>AUR</b> = sales ÷ qty.</p>
+      <p><b>MTD</b> = tanggal 1 sampai tanggal yang dipilih. <b>Mingguan</b> = Senin sampai Minggu, selalu 7 hari, termasuk hari dari bulan sebelum/sesudahnya (mis. 30 Nov–6 Des). Target minggu itu = target harian masing-masing tanggal sesuai bulannya. <b>Target</b> = target bulanan per World dibagi per hari memakai % plan harian. <b>AUR</b> = sales ÷ qty.</p>
     </details>
     <p class="sub" id="info-update"></p>
   </main>
