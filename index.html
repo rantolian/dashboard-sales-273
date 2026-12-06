@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Login · Dashboard Sales Toko 273</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <form class="login" id="form-login" autocomplete="on">
+    <div>
+      <h1>Dashboard Sales</h1>
+      <p class="sub" id="nama-toko"></p>
+    </div>
+    <div class="status err" id="pesan" hidden></div>
+    <label>Username
+      <input id="username" name="username" autocomplete="username" placeholder="contoh: rian" required>
+    </label>
+    <label>Password
+      <input id="password" name="password" type="password" autocomplete="current-password" required>
+    </label>
+    <button class="btn primary" type="submit" id="btn-masuk">Masuk</button>
+    <p class="sub">Belum punya akun atau lupa password? Hubungi admin (EDP).</p>
+  </form>
+
+  <script type="module">
+    import { sb, keEmail, configOk } from './js/supabase.js';
+    import { NAMA_TOKO } from './js/config.js';
+
+    const pesan = document.getElementById('pesan');
+    const tampil = (t) => { pesan.textContent = t; pesan.hidden = false; };
+    document.getElementById('nama-toko').textContent = NAMA_TOKO;
+
+    if (!configOk()) tampil('js/config.js belum diisi (SUPABASE_URL dan SUPABASE_ANON_KEY). Lihat README langkah 3.');
+
+    // Sudah login? langsung ke dashboard
+    const { data: { session } } = await sb.auth.getSession();
+    if (session) location.replace('dashboard.html');
+
+    document.getElementById('form-login').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const btn = document.getElementById('btn-masuk');
+      btn.disabled = true; btn.textContent = 'Memeriksa…'; pesan.hidden = true;
+      const { error } = await sb.auth.signInWithPassword({
+        email: keEmail(document.getElementById('username').value),
+        password: document.getElementById('password').value
+      });
+      if (error) {
+        tampil(error.message.includes('Invalid login') ? 'Username atau password salah.' : 'Gagal login: ' + error.message);
+        btn.disabled = false; btn.textContent = 'Masuk';
+        return;
+      }
+      location.replace('dashboard.html');
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Dashboard Sales · Toko 273</title>
+  <link rel="stylesheet" href="css/style.css">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="dashboard.html">Sales Toko 273</a>
+    <span class="user" id="nama-user"></span>
+    <a class="btn" href="upload.html" data-admin hidden>Upload data</a>
+    <button class="btn" id="btn-password" type="button">Ganti password</button>
+    <button class="btn" id="btn-keluar" type="button">Keluar</button>
+  </header>
+
+  <main class="wrap">
+    <div class="status info" id="status">Memuat data…</div>
+
+    <header id="judul">
+      <h1 id="judul-bulan">Sales</h1>
+      <p class="sub" id="sub-judul"></p>
+      <p class="take" id="kalimat"></p>
+    </header>
+
+    <div class="controls" id="filter">
+      <label class="ctl"><span>Bulan</span><select id="pilih-bulan"></select></label>
+      <div class="ctl"><span>Kalender</span>
+        <div class="seg" role="group" aria-label="Kalender">
+          <button type="button" data-p="mode" data-v="fiscal">Fiscal</button>
+          <button type="button" data-p="mode" data-v="greg">Gregorian</button>
+        </div>
+      </div>
+      <div class="ctl"><span>Periode</span>
+        <div class="seg" role="group" aria-label="Periode">
+          <button type="button" data-p="period" data-v="day">Harian</button>
+          <button type="button" data-p="period" data-v="week">Mingguan</button>
+          <button type="button" data-p="period" data-v="mtd">MTD</button>
+        </div>
+      </div>
+      <label class="ctl" id="ctl-day"><span id="lbl-day">Tanggal</span><select id="pilih-day"></select></label>
+      <label class="ctl" id="ctl-week" hidden><span>Minggu</span><select id="pilih-week"></select></label>
+    </div>
+
+    <section class="grid" id="kpi">
+      <div class="card"><h3>Sales</h3><div class="big" id="k-sales">—</div>
+        <div class="meta">LY <span id="k-sales-ly">—</span> · <span id="k-sales-gr">—</span></div></div>
+      <div class="card"><h3>Pencapaian target</h3><div class="big" id="k-ach">—</div>
+        <div class="meta">Target <span id="k-target">—</span> · O/U <span id="k-ou">—</span></div></div>
+      <div class="card"><h3>Qty (pcs)</h3><div class="big" id="k-qty">—</div>
+        <div class="meta">LY <span id="k-qty-ly">—</span> · <span id="k-qty-gr">—</span></div></div>
+      <div class="card"><h3>AUR (sales per pcs)</h3><div class="big" id="k-aur">—</div>
+        <div class="meta">LY <span id="k-aur-ly">—</span> · <span id="k-aur-gr">—</span></div></div>
+    </section>
+
+    <section class="sec" id="tren-harian">
+      <h2>Sales harian vs tahun lalu</h2>
+      <p class="note">Batang tebal = periode yang dipilih. Arahkan/ketuk batang untuk detail.</p>
+      <div class="chart-box"><canvas id="grafik" aria-label="Grafik sales harian dibanding tahun lalu dan target"></canvas></div>
+    </section>
+
+    <section class="sec" id="per-minggu">
+      <h2>Per minggu</h2>
+      <p class="note">Minggu dihitung Minggu–Sabtu. LY mengikuti kalender yang dipilih.</p>
+      <div class="tw"><table class="t">
+        <thead><tr><th>Minggu</th><th>Sales</th><th>Sales LY</th><th>Gr%</th><th>Target</th><th>Ach%</th><th>Qty</th></tr></thead>
+        <tbody id="tb-minggu"></tbody>
+      </table></div>
+    </section>
+
+    <section class="sec" id="by-world">
+      <h2>By World</h2>
+      <p class="note">Seperti sheet BY DIV: per World dengan subtotal DP/CV, Divisi dan Grand Total. Geser tabel ke kanan untuk kolom lain.</p>
+      <div class="tw tall"><table class="t">
+        <thead><tr><th>World</th><th>Grup</th><th>Sales</th><th>Sales LY</th><th>Gr%</th><th>O/U LY</th><th>Target</th><th>Ach%</th><th>O/U Target</th><th>Qty</th><th>Qty LY</th><th>Qty Gr%</th><th>AUR</th><th>AUR LY</th><th>AUR%</th></tr></thead>
+        <tbody id="tb-world"></tbody>
+      </table></div>
+    </section>
+
+    <section class="sec" id="by-brand">
+      <h2>By Brand</h2>
+      <p class="note">Seperti sheet BY BRANDS: per brand, dikelompokkan per World dengan subtotal.</p>
+      <div class="row">
+        <label class="ctl"><span>Divisi</span><select id="pilih-bdiv"></select></label>
+        <label class="ctl"><span>World</span><select id="pilih-bworld"></select></label>
+        <label class="ctl"><span>Cari brand</span><input id="cari-brand" type="search" placeholder="mis. WACOAL"></label>
+      </div>
+      <div class="tw tall"><table class="t">
+        <thead><tr><th>Brand</th><th>World</th><th>Sales</th><th>Sales LY</th><th>Gr%</th><th>O/U LY</th><th>Qty</th><th>Qty LY</th><th>Qty Gr%</th><th>AUR</th><th>AUR LY</th><th>AUR%</th></tr></thead>
+        <tbody id="tb-brand"></tbody>
+      </table></div>
+    </section>
+
+    <section class="sec" id="rincian">
+      <h2>Rincian</h2>
+      <p class="note">Target tersedia per Divisi, DP/CV, World dan SPV.</p>
+      <div class="row">
+        <label class="ctl"><span>Kelompokkan per</span>
+          <select id="pilih-dim">
+            <option value="divisi">Divisi</option><option value="kategori">DP / CV</option><option value="world">World</option>
+            <option value="lantai">Lantai</option><option value="spv">SPV</option><option value="brand">Brand</option>
+          </select></label>
+        <label class="ctl"><span>Urutkan</span>
+          <select id="pilih-sort">
+            <option value="sales">Sales tertinggi</option><option value="gr_asc">Growth terendah</option>
+            <option value="gr_desc">Growth tertinggi</option><option value="ach_asc">Ach% terendah</option>
+          </select></label>
+      </div>
+      <div class="tw tall"><table class="t">
+        <thead><tr><th>Nama</th><th>Sales</th><th>Sales LY</th><th>Gr%</th><th>Kontr%</th><th>Target</th><th>Ach%</th><th>Qty</th><th>Qty Gr%</th></tr></thead>
+        <tbody id="tb-rincian"></tbody>
+      </table></div>
+    </section>
+
+    <details id="catatan">
+      <summary>Cara membaca angka</summary>
+      <p><b>Fiscal</b> membandingkan hari yang sama (Minggu dengan Minggu) tahun lalu. <b>Gregorian</b> membandingkan tanggal yang sama. Angka tahun ini sama di kedua kalender; yang berubah hanya pembanding LY.</p>
+      <p><b>MTD</b> = tanggal 1 sampai tanggal yang dipilih. <b>Mingguan</b> = minggu Minggu–Sabtu. <b>Target</b> = target bulanan per World dibagi per hari memakai % plan harian. <b>AUR</b> = sales ÷ qty.</p>
+    </details>
+    <p class="sub" id="info-update"></p>
+  </main>
+
+  <script type="module" src="js/dashboard.js"></script>
+</body>
+</html>

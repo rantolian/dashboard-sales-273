@@ -1,0 +1,8 @@
+# Jangan pernah commit data penjualan asli ke GitHub
+data*/
+*.local.csv
+*.local.xlsx
+~$*
+.DS_Store
+Thumbs.db
+node_modules/

@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Upload Data · Dashboard Sales Toko 273</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="dashboard.html">Sales Toko 273</a>
+    <span class="user" id="nama-user"></span>
+    <a class="btn" href="dashboard.html">← Dashboard</a>
+    <button class="btn" id="btn-keluar" type="button">Keluar</button>
+  </header>
+
+  <main class="wrap">
+    <header>
+      <h1>Upload data</h1>
+      <p class="sub">Khusus admin. File Excel (.xlsx/.xls) atau CSV. Template ada di folder <code>template/</code>.</p>
+    </header>
+
+    <section class="sec">
+      <h2>Urutan pengisian</h2>
+      <ol class="steps">
+        <li><b>Master brand</b> — sekali di awal, ulangi hanya kalau ada brand baru / pindah world / ganti SPV.</li>
+        <li><b>Target bulanan</b> dan <b>% plan harian</b> — sekali di awal setiap bulan.</li>
+        <li><b>Sales harian</b> — <b>setiap hari</b> (boleh 1 hari saja, atau MTD sekaligus).</li>
+      </ol>
+    </section>
+
+    <section class="sec">
+      <div class="row">
+        <label class="ctl"><span>1. Jenis data</span>
+          <select id="jenis">
+            <option value="sales">Sales harian (setiap hari)</option>
+            <option value="brand">Master brand</option>
+            <option value="target">Target bulanan</option>
+            <option value="plan">% plan harian</option>
+          </select></label>
+        <label class="ctl"><span>2. Bulan data</span><input type="month" id="bulan"></label>
+        <label class="ctl" id="ctl-sheet" hidden><span>Sheet</span><select id="sheet"></select></label>
+      </div>
+      <p class="note" id="info-jenis"></p>
+
+      <div class="drop" id="drop">
+        <p><b>3. Pilih file</b> atau tarik file ke sini</p>
+        <input type="file" id="file" accept=".xlsx,.xls,.csv">
+      </div>
+    </section>
+
+    <section class="sec" id="hasil" hidden>
+      <h2>4. Periksa sebelum disimpan</h2>
+      <div id="pesan-list" style="display:flex;flex-direction:column;gap:8px;margin-bottom:12px"></div>
+      <div class="kv" id="ringkas"></div>
+      <p class="note" style="margin-top:12px">20 baris pertama yang terbaca:</p>
+      <div class="tw"><table class="t"><thead id="pv-head"></thead><tbody id="pv-body"></tbody></table></div>
+      <label class="ctl" id="ctl-ganti" style="flex-direction:row;align-items:center;gap:8px;margin-top:12px">
+        <input type="checkbox" id="ganti" checked>
+        <span style="font-size:14px;color:var(--fg)">Hapus dulu data lama pada tanggal/bulan yang sama di file ini (disarankan)</span>
+      </label>
+      <div class="row" style="margin-top:12px">
+        <button class="btn primary" id="btn-simpan" type="button">5. Simpan ke database</button>
+        <span class="sub" id="progres"></span>
+      </div>
+    </section>
+
+    <section class="sec">
+      <h2>Riwayat upload</h2>
+      <div class="tw"><table class="t">
+        <thead><tr><th>Waktu</th><th>Jenis</th><th>File</th><th>Baris</th><th>Periode</th><th>Oleh</th></tr></thead>
+        <tbody id="tb-log"></tbody>
+      </table></div>
+    </section>
+  </main>
+
+  <script type="module" src="js/upload.js"></script>
+</body>
+</html>
