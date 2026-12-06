@@ -192,11 +192,11 @@ export const fmt = {
     if (v === null || v === undefined || Number.isNaN(v)) return '—';
     const a = Math.abs(v), sg = v < 0 ? '-' : '';
     const f = (x, d) => x.toFixed(d).replace('.', ',');
-    if (a >= 1e9) return `${sg}Rp${f(a / 1e9, 2)} M`;
-    if (a >= 1e6) return `${sg}Rp${f(a / 1e6, 1)} Jt`;
-    return `${sg}Rp${Math.round(a).toLocaleString('id-ID')}`;
+    if (a >= 1e9) return `${sg}${f(a / 1e9, 2)} M`;
+    if (a >= 1e6) return `${sg}${f(a / 1e6, 1)} Jt`;
+    return `${sg}${Math.round(a).toLocaleString('id-ID')}`;
   },
-  rpPenuh(v) { return v === null || v === undefined ? '—' : 'Rp' + Math.round(v).toLocaleString('id-ID'); },
+  rpPenuh(v) { return v === null || v === undefined ? '—' : Math.round(v).toLocaleString('id-ID'); },
   n(v) { return v === null || v === undefined ? '—' : Math.round(v).toLocaleString('id-ID'); },
   pct(v, tanda) { if (v === null || v === undefined || Number.isNaN(v)) return '—'; return (tanda && v > 0 ? '+' : '') + v.toFixed(1).replace('.', ',') + '%'; },
   ou(v) { return v === null || v === undefined ? '—' : (v > 0 ? '+' : '') + fmt.rp(v); },
