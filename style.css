@@ -96,3 +96,12 @@ code { background: #f1efe9; padding: 1px 5px; border-radius: 4px; font-size: 12.
   .controls { top: 0; position: static; }
 }
 @media print { .topbar, .controls { position: static; } .tw.tall { max-height: none; } }
+
+/* ---------- RCA & Action Plan ---------- */
+.t th.th-catatan { text-align: left; min-width: 230px; }
+.t td.catatan { text-align: left; white-space: normal; vertical-align: top; min-width: 230px; }
+.t td.catatan textarea { width: 100%; min-width: 220px; min-height: 48px; resize: vertical; font: inherit; font-size: 13px;
+  padding: 6px 8px; border: 1px solid var(--line); border-radius: 6px; background: #fffdf7; color: var(--fg); }
+.t td.catatan textarea:focus { outline: 2px solid var(--c0); border-color: var(--c0); background: #fff; }
+.catatan-teks { white-space: pre-wrap; line-height: 1.4; }
+.catatan-status { font-size: 11px; color: var(--muted); margin-top: 2px; }

@@ -81,21 +81,21 @@
 
     <section class="sec" id="by-brand">
       <h2>By Brand</h2>
-      <p class="note">Seperti sheet BY BRANDS: per brand, dikelompokkan per World dengan subtotal.</p>
+      <p class="note">Seperti sheet BY BRANDS: per brand, dikelompokkan per World dengan subtotal. RCA &amp; Action Plan diisi Supervisor per bulan, tersimpan otomatis setelah selesai mengetik (klik di luar kotak). Geser tabel ke kanan untuk melihatnya.</p>
       <div class="row">
         <label class="ctl"><span>Divisi</span><select id="pilih-bdiv"></select></label>
         <label class="ctl"><span>World</span><select id="pilih-bworld"></select></label>
         <label class="ctl"><span>Cari brand</span><input id="cari-brand" type="search" placeholder="mis. WACOAL"></label>
       </div>
       <div class="tw tall"><table class="t">
-        <thead><tr><th>Brand</th><th>World</th><th>Sales</th><th>Sales LY</th><th>Gr%</th><th>O/U LY</th><th>Qty</th><th>Qty LY</th><th>Qty Gr%</th><th>AUR</th><th>AUR LY</th><th>AUR%</th></tr></thead>
+        <thead><tr><th>Brand</th><th>World</th><th>Sales</th><th>Sales LY</th><th>Gr%</th><th>O/U LY</th><th>Qty</th><th>Qty LY</th><th>Qty Gr%</th><th>AUR</th><th>AUR LY</th><th>AUR%</th><th class="th-catatan">RCA (Rootcause)</th><th class="th-catatan">Action Plan</th></tr></thead>
         <tbody id="tb-brand"></tbody>
       </table></div>
     </section>
 
     <section class="sec" id="rincian">
       <h2>Rincian</h2>
-      <p class="note">Target tersedia per Divisi, DP/CV, World dan SPV.</p>
+      <p class="note">Target tersedia per Divisi, DP/CV, World dan SPV. Kolom RCA &amp; Action Plan muncul saat dikelompokkan per Divisi.</p>
       <div class="row">
         <label class="ctl"><span>Kelompokkan per</span>
           <select id="pilih-dim">
@@ -109,7 +109,7 @@
           </select></label>
       </div>
       <div class="tw tall"><table class="t">
-        <thead><tr><th>Nama</th><th>Sales</th><th>Sales LY</th><th>Gr%</th><th>Kontr%</th><th>Target</th><th>Ach%</th><th>Qty</th><th>Qty Gr%</th></tr></thead>
+        <thead><tr><th>Nama</th><th>Sales</th><th>Sales LY</th><th>Gr%</th><th>Kontr%</th><th>Target</th><th>Ach%</th><th>Qty</th><th>Qty Gr%</th><th class="th-catatan col-catatan">RCA (Rootcause)</th><th class="th-catatan col-catatan">Action Plan</th></tr></thead>
         <tbody id="tb-rincian"></tbody>
       </table></div>
     </section>

@@ -27,6 +27,8 @@ const kelasBaris = (tr, level) => { if (level === 'grand') tr.className = 'grand
 // =====================================================================
 const sesi = await wajibLogin();
 pasangHeader(sesi);
+const bolehCatat = ['admin', 'spv'].includes(sesi.profil.role); // boleh isi RCA & Action Plan
+let catatanSiap = true;
 $('sub-judul').textContent = NAMA_TOKO;
 
 try {
@@ -56,6 +58,52 @@ if (!bulanList.length) {
 }
 
 // =====================================================================
+//  RCA & ACTION PLAN (diisi supervisor/admin, disimpan per bulan)
+// =====================================================================
+
+async function muatCatatan(bulan) {
+  const peta = new Map();
+  try {
+    const rows = await ambilSemua(() => sb.from('catatan').select('tingkat,kunci,rca,action_plan,diubah_nama,updated_at').eq('bulan', bulan));
+    rows.forEach((r) => peta.set(`${r.tingkat}|${r.kunci}`, r));
+  } catch (e) { catatanSiap = false; } // tabel belum dibuat (tambahan-rca.sql belum dijalankan)
+  return peta;
+}
+
+function infoCatatan(c) { return c && c.diubah_nama ? `Terakhir diisi ${c.diubah_nama}, ${new Date(c.updated_at).toLocaleString('id-ID')}` : ''; }
+
+// Sel RCA / Action Plan: kotak isian (supervisor/admin) atau teks biasa (viewer)
+function selCatatan(tingkat, kunci, field) {
+  const c = D.catatan.get(`${tingkat}|${kunci}`);
+  const sel = document.createElement('td'); sel.className = 'catatan';
+  const isi = (c && c[field]) || '';
+  if (!bolehCatat || !catatanSiap) {
+    const div = document.createElement('div'); div.className = 'catatan-teks'; div.textContent = isi || '—'; div.title = infoCatatan(c);
+    sel.append(div); return sel;
+  }
+  const ta = document.createElement('textarea');
+  ta.rows = 2; ta.value = isi; ta.placeholder = field === 'rca' ? 'Tulis rootcause…' : 'Tulis action plan…';
+  ta.setAttribute('aria-label', `${field === 'rca' ? 'RCA' : 'Action plan'} ${kunci}`);
+  const st = document.createElement('div'); st.className = 'catatan-status'; st.textContent = infoCatatan(c);
+  ta.addEventListener('change', () => simpanCatatan(tingkat, kunci, field, ta.value, st));
+  sel.append(ta, st);
+  return sel;
+}
+
+async function simpanCatatan(tingkat, kunci, field, nilai, st) {
+  const key = `${tingkat}|${kunci}`;
+  const lama = D.catatan.get(key) || { tingkat, kunci, rca: '', action_plan: '' };
+  const baru = { ...lama, [field]: nilai.trim() };
+  st.textContent = 'Menyimpan…'; st.className = 'catatan-status';
+  const { data, error } = await sb.from('catatan')
+    .upsert({ bulan: p.bulan, tingkat, kunci, rca: baru.rca || null, action_plan: baru.action_plan || null }, { onConflict: 'bulan,tingkat,kunci' })
+    .select('tingkat,kunci,rca,action_plan,diubah_nama,updated_at');
+  if (error) { st.textContent = 'Gagal menyimpan: ' + error.message; st.className = 'catatan-status bad'; return; }
+  D.catatan.set(key, (data && data[0]) || baru);
+  st.textContent = 'Tersimpan ✓ ' + infoCatatan(D.catatan.get(key)); st.className = 'catatan-status ok';
+}
+
+// =====================================================================
 async function muatBulan() {
   status('Memuat data…');
   const [th, bl] = p.bulan.split('-').map(Number);
@@ -76,7 +124,8 @@ async function muatBulan() {
           sales_ly_fiscal: num(r.sales_ly_fiscal), qty_ly_fiscal: num(r.qty_ly_fiscal), sales_ly_greg: num(r.sales_ly_greg), qty_ly_greg: num(r.qty_ly_greg) })),
         target: target.map((r) => ({ ...r, target: num(r.target) })),
         plan: plan.map((r) => ({ hari: Number(r.tanggal.slice(8, 10)), persen_plan: num(r.persen_plan) })),
-        log: log.data && log.data[0]
+        log: log.data && log.data[0],
+        catatan: await muatCatatan(p.bulan)
       });
     }
   } catch (e) { status('Gagal memuat data: ' + e.message, 'err'); return; }
@@ -103,7 +152,8 @@ async function muatBulan() {
   const peringatan = [];
   if (!D.target.length) peringatan.push('target bulan ini belum diupload');
   if (!D.plan.length) peringatan.push('% plan harian bulan ini belum diupload');
-  status(peringatan.length ? 'Catatan: ' + peringatan.join(' dan ') + ', jadi kolom target kosong.' : '', 'warnn');
+  status(peringatan.length ? 'Catatan: ' + peringatan.join(' dan ') + ', jadi kolom target kosong.'
+    : !catatanSiap && sesi.profil.role === 'admin' ? 'Kolom RCA & Action Plan belum aktif: jalankan supabase/tambahan-rca.sql di SQL Editor.' : '', 'warnn');
 
   const L = D.log;
   $('info-update').textContent = `Data sales tersedia sampai ${D.terakhir} ${H.NAMA_BULAN_PANJANG[bl - 1]} ${th}.` +
@@ -226,13 +276,15 @@ function gambarBrand() {
   const cari = (p.cari || '').trim().toUpperCase();
   let rows = H.byBrand(D.sales, p, D.minggu);
   if (cari) rows = rows.filter((r) => r.level === 'brand' && r.nama.toUpperCase().includes(cari));
-  if (!rows.length) { kosongkan(tb, 12, 'Tidak ada penjualan untuk pilihan ini.'); return; }
+  if (!rows.length) { kosongkan(tb, 14, 'Tidak ada penjualan untuk pilihan ini.'); return; }
   tb.replaceChildren();
   for (const d of rows) {
     const tr = document.createElement('tr'); kelasBaris(tr, d.level);
     tr.append(td(d.nama), td(d.grup, 'grp'), td(fmt.rp(d.sales_ty)), td(fmt.rp(d.sales_ly)),
       td(fmt.pct(d.sales_gr_pct, true), fmt.grCls(d.sales_gr_pct)), td(fmt.ou(d.ou_ly), fmt.grCls(d.ou_ly)), td(fmt.n(d.qty_ty)), td(fmt.n(d.qty_ly)),
       td(fmt.pct(d.qty_gr_pct, true), fmt.grCls(d.qty_gr_pct)), td(fmt.rp(d.aur_ty)), td(fmt.rp(d.aur_ly)), td(fmt.pct(d.aur_gr_pct, true), fmt.grCls(d.aur_gr_pct)));
+    if (d.level === 'brand') tr.append(selCatatan('brand', d.nama, 'rca'), selCatatan('brand', d.nama, 'action_plan'));
+    else tr.append(td(''), td(''));
     tb.append(tr);
   }
 }
@@ -240,12 +292,15 @@ function gambarBrand() {
 function gambarRincian() {
   const tb = $('tb-rincian');
   const rows = H.rincian(D.sales, D.target, D.plan, p, D.minggu);
-  if (!rows.length) { kosongkan(tb, 9, 'Tidak ada penjualan di periode ini.'); return; }
+  const perDivisi = (p.dim || 'divisi') === 'divisi';
+  document.querySelectorAll('#rincian .col-catatan').forEach((e) => { e.hidden = !perDivisi; });
+  if (!rows.length) { kosongkan(tb, perDivisi ? 11 : 9, 'Tidak ada penjualan di periode ini.'); return; }
   tb.replaceChildren();
   for (const d of rows) {
     const tr = document.createElement('tr');
     tr.append(td(d.nama), td(fmt.rp(d.sales_ty)), td(fmt.rp(d.sales_ly)), td(fmt.pct(d.sales_gr_pct, true), fmt.grCls(d.sales_gr_pct)),
       td(fmt.pct(d.kontribusi_pct)), td(fmt.rp(d.target)), td(fmt.pct(d.ach_pct), fmt.achCls(d.ach_pct)), td(fmt.n(d.qty_ty)), td(fmt.pct(d.qty_gr_pct, true), fmt.grCls(d.qty_gr_pct)));
+    if (perDivisi) tr.append(selCatatan('divisi', d.nama, 'rca'), selCatatan('divisi', d.nama, 'action_plan'));
     tb.append(tr);
   }
 }
