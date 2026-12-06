@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Dashboard Sales · Toko 273</title>
-  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="style.css">
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
 </head>
 <body>
@@ -63,7 +63,7 @@
 
     <section class="sec" id="per-minggu">
       <h2>Per minggu</h2>
-      <p class="note">Minggu dihitung Minggu–Sabtu. LY mengikuti kalender yang dipilih.</p>
+      <p class="note">Minggu dihitung Senin–Minggu. LY mengikuti kalender yang dipilih.</p>
       <div class="tw"><table class="t">
         <thead><tr><th>Minggu</th><th>Sales</th><th>Sales LY</th><th>Gr%</th><th>Target</th><th>Ach%</th><th>Qty</th></tr></thead>
         <tbody id="tb-minggu"></tbody>
@@ -117,11 +117,11 @@
     <details id="catatan">
       <summary>Cara membaca angka</summary>
       <p><b>Fiscal</b> membandingkan hari yang sama (Minggu dengan Minggu) tahun lalu. <b>Gregorian</b> membandingkan tanggal yang sama. Angka tahun ini sama di kedua kalender; yang berubah hanya pembanding LY.</p>
-      <p><b>MTD</b> = tanggal 1 sampai tanggal yang dipilih. <b>Mingguan</b> = minggu Minggu–Sabtu. <b>Target</b> = target bulanan per World dibagi per hari memakai % plan harian. <b>AUR</b> = sales ÷ qty.</p>
+      <p><b>MTD</b> = tanggal 1 sampai tanggal yang dipilih. <b>Mingguan</b> = Senin sampai Minggu (minggu pertama/terakhir bisa kurang dari 7 hari). <b>Target</b> = target bulanan per World dibagi per hari memakai % plan harian. <b>AUR</b> = sales ÷ qty.</p>
     </details>
     <p class="sub" id="info-update"></p>
   </main>
 
-  <script type="module" src="js/dashboard.js"></script>
+  <script type="module" src="dashboard.js"></script>
 </body>
 </html>
