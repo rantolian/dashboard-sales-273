@@ -16,12 +16,12 @@ export const NAMA_BULAN_PANJANG = ['Januari', 'Februari', 'Maret', 'April', 'Mei
 export const jumlahHari = (th, bl) => new Date(th, bl, 0).getDate();          // bl = 1..12
 export const hariDalamMinggu = (th, bl, d) => new Date(th, bl - 1, d).getDay(); // 0 = Minggu
 
-// Minggu Minggu–Sabtu di dalam bulan: [{kode:'W1', a:1, b:7, label:'1–7 Nov'}]
+// Minggu Senin–Minggu di dalam bulan: [{kode:'W1', a:1, b:1, label:'1 Nov'}, {kode:'W2', a:2, b:8, …}]
 export function daftarMinggu(th, bl) {
   const n = jumlahHari(th, bl), out = [];
   let a = 1;
   while (a <= n) {
-    const b = Math.min(n, a + (6 - hariDalamMinggu(th, bl, a)));
+    const b = Math.min(n, a + ((7 - hariDalamMinggu(th, bl, a)) % 7)); // sampai hari Minggu
     out.push({ kode: 'W' + (out.length + 1), a, b, label: a === b ? `${a} ${NAMA_BULAN[bl - 1]}` : `${a}–${b} ${NAMA_BULAN[bl - 1]}` });
     a = b + 1;
   }
