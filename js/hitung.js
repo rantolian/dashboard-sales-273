@@ -2,9 +2,11 @@
 //  LOGIKA PERHITUNGAN DASHBOARD (tanpa tampilan, bisa diuji terpisah)
 //  sales : [{hari, brand, kategori, world, divisi, lantai, spv, sales_ty, qty_ty,
 //            sales_ly_fiscal, qty_ly_fiscal, sales_ly_greg, qty_ly_greg}]
-//          (hari = tanggal dalam bulan, 1..31)
-//  target: [{divisi, kategori, world, target}]
-//  plan  : [{hari, persen_plan}]
+//          (hari = urutan hari terhadap tgl 1 bulan terpilih: 1..31 = bulan ini,
+//           0, -1, … = akhir bulan sebelumnya, 32, 33, … = awal bulan berikutnya;
+//           hari-hari bulan sebelah hanya dipakai oleh minggu yang melewati batas bulan)
+//  target: [{bk, divisi, kategori, world, target}]   bk = 0 bulan ini, -1 bulan lalu, 1 bulan depan
+//  plan  : [{hari, bk, persen_plan}]
 //  p     : {mode:'fiscal'|'greg', period:'day'|'week'|'mtd', day, week, dim, sort, bdiv, bworld}
 // =====================================================================
 
@@ -16,13 +18,18 @@ export const NAMA_BULAN_PANJANG = ['Januari', 'Februari', 'Maret', 'April', 'Mei
 export const jumlahHari = (th, bl) => new Date(th, bl, 0).getDate();          // bl = 1..12
 export const hariDalamMinggu = (th, bl, d) => new Date(th, bl - 1, d).getDay(); // 0 = Minggu
 
-// Minggu Senin–Minggu di dalam bulan: [{kode:'W1', a:1, b:1, label:'1 Nov'}, {kode:'W2', a:2, b:8, …}]
+// Minggu kalender Senin–Minggu yang menyentuh bulan ini, boleh melewati batas bulan:
+// Desember 2026 -> [{kode:'W1', a:0, b:6, label:'30 Nov–6 Des'}, {kode:'W2', a:7, b:13, …}, …, {kode:'W5', a:28, b:34, label:'28 Des–3 Jan'}]
 export function daftarMinggu(th, bl) {
   const n = jumlahHari(th, bl), out = [];
-  let a = 1;
+  let a = 1 - ((hariDalamMinggu(th, bl, 1) + 6) % 7); // hari Senin pada/sebelum tanggal 1
   while (a <= n) {
-    const b = Math.min(n, a + ((7 - hariDalamMinggu(th, bl, a)) % 7)); // sampai hari Minggu
-    out.push({ kode: 'W' + (out.length + 1), a, b, label: a === b ? `${a} ${NAMA_BULAN[bl - 1]}` : `${a}–${b} ${NAMA_BULAN[bl - 1]}` });
+    const b = a + 6;
+    const da = new Date(th, bl - 1, a), db = new Date(th, bl - 1, b);
+    const label = da.getMonth() === db.getMonth()
+      ? `${da.getDate()}–${db.getDate()} ${NAMA_BULAN[db.getMonth()]}`
+      : `${da.getDate()} ${NAMA_BULAN[da.getMonth()]}–${db.getDate()} ${NAMA_BULAN[db.getMonth()]}`;
+    out.push({ kode: 'W' + (out.length + 1), a, b, label });
     a = b + 1;
   }
   return out;
@@ -33,19 +40,26 @@ export function filterPeriode(p, minggu) {
   const w = minggu.find((x) => x.kode === p.week) || minggu[0];
   if (p.period === 'day') return (t) => t === day;
   if (p.period === 'week') return (t) => t >= w.a && t <= w.b;
-  return (t) => t <= day; // MTD
+  return (t) => t >= 1 && t <= day; // MTD: hanya bulan ini
 }
 
 const gr = (a, b) => (b ? Math.round((a / b - 1) * 1000) / 10 : null);
-const pctPlan = (plan, inP) => plan.filter((r) => inP(r.hari)).reduce((a, r) => a + r.persen_plan, 0);
-const totalTarget = (target) => target.reduce((a, r) => a + r.target, 0);
+// Jumlah % plan pada periode, dipisah per bulan (bk), karena tiap bulan punya target sendiri
+const pctPerBulan = (plan, inP) => {
+  const m = new Map();
+  for (const r of plan) if (inP(r.hari)) m.set(r.bk ?? 0, (m.get(r.bk ?? 0) || 0) + r.persen_plan);
+  return m;
+};
+// Target periode = Σ target bulanan × % plan hari-hari bulan itu yang masuk periode
+const targetPeriode = (target, pm) => target.reduce((a, r) => a + r.target * (pm.get(r.bk ?? 0) || 0), 0);
+const totalTarget = (target) => target.filter((r) => (r.bk ?? 0) === 0).reduce((a, r) => a + r.target, 0);
 const lyKey = (p) => (p.mode === 'greg' ? 'greg' : 'fiscal');
 
 export function ringkasan(sales, target, plan, p, minggu) {
   const inP = filterPeriode(p, minggu), ly = lyKey(p);
   let s = 0, sl = 0, q = 0, ql = 0;
   for (const r of sales) if (inP(r.hari)) { s += r.sales_ty; q += r.qty_ty; sl += r['sales_ly_' + ly]; ql += r['qty_ly_' + ly]; }
-  const t = totalTarget(target) * pctPlan(plan, inP);
+  const t = targetPeriode(target, pctPerBulan(plan, inP));
   const aur = q ? s / q : 0, aurl = ql ? sl / ql : 0;
   return {
     sales_ty: Math.round(s), sales_ly: Math.round(sl), sales_gr_pct: gr(s, sl),
@@ -57,7 +71,7 @@ export function ringkasan(sales, target, plan, p, minggu) {
 
 export function harian(sales, target, plan, p, minggu, th, bl) {
   const inP = filterPeriode(p, minggu), ly = lyKey(p), tFm = totalTarget(target);
-  const pl = new Map(plan.map((r) => [r.hari, r.persen_plan]));
+  const pl = new Map(plan.filter((r) => (r.bk ?? 0) === 0).map((r) => [r.hari, r.persen_plan]));
   const out = [];
   for (let d = 1; d <= jumlahHari(th, bl); d++) {
     out.push({ tanggal: d, hari: NAMA_HARI_PANJANG[hariDalamMinggu(th, bl, d)], sales_ty: 0, sales_ly: 0, target: tFm * (pl.get(d) || 0), dipilih: inP(d) });
@@ -67,12 +81,12 @@ export function harian(sales, target, plan, p, minggu, th, bl) {
 }
 
 export function mingguan(sales, target, plan, p, minggu) {
-  const ly = lyKey(p), tFm = totalTarget(target);
+  const ly = lyKey(p);
   return minggu.map((w) => {
     const inW = (t) => t >= w.a && t <= w.b;
     let s = 0, sl = 0, q = 0;
     for (const r of sales) if (inW(r.hari)) { s += r.sales_ty; sl += r['sales_ly_' + ly]; q += r.qty_ty; }
-    const t = tFm * pctPlan(plan, inW);
+    const t = targetPeriode(target, pctPerBulan(plan, inW));
     return { minggu: w.kode, rentang: w.label, sales_ty: Math.round(s), sales_ly: Math.round(sl), sales_gr_pct: gr(s, sl),
       target: Math.round(t), ach_pct: t ? Math.round((s / t) * 1000) / 10 : null, qty_ty: q };
   });
@@ -94,10 +108,14 @@ function barisLengkap(kunci, level, nama, grup, o, pakaiTarget) {
 
 // Seperti sheet BY DIV: World dengan subtotal DP/CV, Divisi, Grand Total
 export function byWorld(sales, target, plan, p, minggu) {
-  const inP = filterPeriode(p, minggu), ly = lyKey(p), pct = pctPlan(plan, inP);
+  const inP = filterPeriode(p, minggu), ly = lyKey(p), pm = pctPerBulan(plan, inP);
   const g = new Map();
   const ambil = (d, c, w) => { const k = `${d}|${c}|${w}`; if (!g.has(k)) g.set(k, Object.assign(kosong(), { div: d, cat: c, world: w })); return g.get(k); };
-  for (const r of target) ambil(r.divisi, r.kategori, r.world).t += r.target * pct;
+  for (const r of target) {
+    const pct = pm.get(r.bk ?? 0) || 0;
+    if ((r.bk ?? 0) !== 0 && !pct) continue; // target bulan sebelah hanya dipakai kalau periodenya menyentuh bulan itu
+    ambil(r.divisi, r.kategori, r.world).t += r.target * pct;
+  }
   for (const r of sales) {
     if (!inP(r.hari)) continue;
     const o = ambil(r.divisi, r.kategori, r.world);
@@ -162,9 +180,11 @@ export function rincian(sales, target, plan, p, minggu) {
     o.s += r.sales_ty; o.sl += r['sales_ly_' + ly]; o.q += r.qty_ty; o.ql += r['qty_ly_' + ly];
     total += r.sales_ty;
   }
-  const pct = pctPlan(plan, inP), tg = new Map();
+  const pm = pctPerBulan(plan, inP), tg = new Map();
   if (['divisi', 'kategori', 'world', 'spv'].includes(dim)) {
     for (const r of target) {
+      const pct = pm.get(r.bk ?? 0) || 0;
+      if ((r.bk ?? 0) !== 0 && !pct) continue;
       const k = dim === 'spv' ? spvOf.get(`${r.divisi}|${r.kategori}|${r.world}`) : r[dim];
       if (k) tg.set(k, (tg.get(k) || 0) + r.target * pct);
     }
